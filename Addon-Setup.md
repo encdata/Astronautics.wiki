@@ -19,6 +19,19 @@ public final class ExampleBodyTypes {
 }
 ```
 
+Stellar types use the same deferred register flow with `AstronauticsStellarApi.createTypes` and `attachTypes`
+
+```java
+public final class ExampleStellarTypes {
+    public static final DeferredRegister<StellarObjectType<?>> TYPES =
+            AstronauticsStellarApi.createTypes(ExampleMod.MOD_ID);
+
+    static {
+        TYPES.register("compact_star", () -> CompactStarType.INSTANCE);
+    }
+}
+```
+
 ```java
 @Mod(ExampleMod.MOD_ID)
 public final class ExampleMod {
@@ -26,37 +39,46 @@ public final class ExampleMod {
 
     public ExampleMod(IEventBus modEventBus) {
         AstronauticsCelestialApi.attachBodyTypes(modEventBus, ExampleBodyTypes.TYPES);
+        AstronauticsStellarApi.attachTypes(modEventBus, ExampleStellarTypes.TYPES);
         AstronauticsShipApi.attachPhysicsSystems(modEventBus, ExamplePhysicsSystems.SYSTEMS);
     }
 }
 ```
 
-The constructor attaches both registries through the same lifecycle so their entries are ready after NeoForge finishes registration
+The constructor attaches the deferred registers through the same lifecycle and NeoForge fills their entries after the mod constructors run
 
-Wait until registration has finished before querying either registry because NeoForge registers entries after the mod constructors and those entries are also unavailable during construction
+Wait until registration has finished before querying a registry because its entries are unavailable during mod construction
 
 ## Keep client classes on the client
 
-Celestial renderers use Minecraft client classes so register them during `FMLClientSetupEvent` from a client only mod bus handler after the body type registry is available
+Celestial renderers use Minecraft client classes so register them during `FMLClientSetupEvent` from a client only mod bus handler after their type registries are available
 
 ```java
 @EventBusSubscriber(modid = ExampleMod.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ExampleClientEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> AstronauticsClientApi.registerCelestialBodyRenderer(
-                ResourceLocation.fromNamespaceAndPath(ExampleMod.MOD_ID, "tidal_world"),
-                new TidalWorldRenderer()));
+        event.enqueueWork(() -> {
+            AstronauticsClientApi.registerCelestialBodyRenderer(
+                    ResourceLocation.fromNamespaceAndPath(ExampleMod.MOD_ID, "tidal_world"),
+                    new TidalWorldRenderer());
+            AstronauticsClientApi.registerStellarObjectRenderer(
+                    ResourceLocation.fromNamespaceAndPath(ExampleMod.MOD_ID, "compact_star"),
+                    new CompactStarRenderer());
+        });
     }
 }
 ```
 
-Keep renderer references out of common setup because a dedicated server does not load the Minecraft client and would also fail to resolve those client classes
+Keep renderer references out of common setup because a dedicated server does not load the Minecraft client classes
 
 ## Choose the data path that fits
 
-Use datapack files for planet and moon definitions and thruster fuel values while code registration is for body types renderers and ship physics callbacks
+Use datapack files for galaxy layouts planet and moon definitions and thruster fuel values
+Use code registration for celestial types renderers and ship physics callbacks
 
-Once setup is complete follow [Galaxy and Planet Datapacks](Galaxy-and-Planet-Datapacks.md) for body data and [Thruster Fuels](Thruster-Fuels.md) for fuel entries
+Follow [Galaxy and Planet Datapacks](Galaxy-and-Planet-Datapacks.md) for universe data
+For addon behavior see [Celestial Body Types and Rendering](Celestial-Body-Types-and-Rendering.md) or [Stellar Object Types and Rendering](Stellar-Object-Types-and-Rendering.md)
+For engine fuel values see [Thruster Fuels](Thruster-Fuels.md)
 
 NeoForge explains the event buses and deferred registers in its [1.21.1 registry guide](https://docs.neoforged.net/docs/1.21.1/concepts/registries/) and [1.21.1 event guide](https://docs.neoforged.net/docs/1.21.1/concepts/events/)

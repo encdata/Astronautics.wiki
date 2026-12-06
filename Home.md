@@ -6,6 +6,7 @@ Start with [Addon Setup](Addon-Setup.md) if you are adding Astronautics support 
 
 - [Galaxy and Planet Datapacks](Galaxy-and-Planet-Datapacks.md) for galaxy layouts body definitions and data reload behavior
 - [Celestial Body Types and Rendering](Celestial-Body-Types-and-Rendering.md) for registered body behavior and client renderers
+- [Stellar Object Types and Rendering](Stellar-Object-Types-and-Rendering.md) for addon stellar types gravity hooks navigation labels and client renderers
 - [Atmosphere and Oxygen API](Atmosphere-and-Oxygen-API.md) for ship room oxygen and custom oxygen supplying blocks
 - [Thruster Fuels](Thruster-Fuels.md) for fuel datapacks and the lookup api
 - [Ship Physics API](Ship-Physics-API.md) for server side ship callbacks and thrust helpers
