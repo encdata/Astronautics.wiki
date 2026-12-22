@@ -74,19 +74,157 @@ The language has local values functions conditionals loops tables and the usual 
 
 Scripts can load a registered module with `require` or `Modules:GetModule`.
 
-There is no separate desktop launcher. Type the application usage at the terminal prompt and the computer opens it. `nano` is the built in editor today while addons can register more applications.
+There is no separate desktop launcher. An application opens from its usage at the terminal prompt; `nano` is built in, while addons can add others. The modules below are the tools scripts can reach from inside that same terminal.
 
-| module | what it provides |
-| --- | --- |
-| `os` | `ReadFile` `WriteFile` `ListFiles` `OpenFile` `Exists` `IsDirectory` `MakeDirectory` `Remove` `CurrentDirectory` `ChangeDirectory` `UsedBytes` `FileCount` and `WhoAmI` |
-| `input` | `KeyCode` `IsKeyDown` `HideScreen` and `ShowScreen` |
-| `shipmodule` | velocity and rotation targets for the ship computation module |
+### `os`
 
-The `shipmodule` functions only work when the computer is on a Sable ship with a Ship Computation Module. Without that ship context the script gets an error instead of silently changing something else.
+The `os` module stays inside the computer's virtual files. Paths are resolved from the script's current working directory, and the usual storage limits still apply.
 
-`os:OpenFile(path)` returns a file value with `name` `path` `isDirectory` and `size` fields and `read` `write` `append` `delete` `exists` and `list` methods.
+#### `ReadFile(path)`
 
-When `input:HideScreen()` hides the terminal, a script can still read keys with `input:IsKeyDown(input.KeyCode.Space)`. `input:ShowScreen()` brings it back, while `Ctrl+C` cancels a running script.
+Reads a text file and returns its contents. The module also accepts the older spelling `Readfile`; a missing path or a directory produces an error.
+
+#### `WriteFile(path, text)`
+
+Writes text to a file, replacing its previous contents, and returns `true` when it succeeds.
+
+#### `ListFiles(path)`
+
+Returns a numbered table of file values for a directory. With no path it lists the current directory.
+
+#### `OpenFile(path)`
+
+Returns a file value with `name`, `path`, `isDirectory`, and `size` fields. Its methods are `read()`, `write(text)`, `append(text)`, `delete()`, `exists()`, and `list()`; `list()` returns file values for the directory.
+
+##### `file:read()`
+
+Reads the file's current text and returns it.
+
+##### `file:write(text)`
+
+Replaces the file contents with the supplied text.
+
+##### `file:append(text)`
+
+Adds the supplied text after the file's current contents.
+
+##### `file:delete()`
+
+Removes the file, or removes the directory when it is empty and allowed by the storage rules.
+
+##### `file:exists()`
+
+Returns whether the path still exists.
+
+##### `file:list()`
+
+Returns a numbered table of file values inside the directory represented by this file value.
+
+#### `Exists(path)`
+
+Returns whether a file or directory exists at the path.
+
+#### `IsDirectory(path)`
+
+Returns whether the path points to a directory.
+
+#### `MakeDirectory(path, parents)`
+
+Creates a directory. The optional `parents` value can create missing parent directories too.
+
+#### `Remove(path)`
+
+Removes a file or an empty directory. The virtual storage rules prevent removing protected paths.
+
+#### `CurrentDirectory()`
+
+Returns the script's current working directory.
+
+#### `ChangeDirectory(path)`
+
+Changes the script's working directory and returns the new path.
+
+#### `UsedBytes()`
+
+Returns the number of bytes currently used by the computer's files.
+
+#### `FileCount()`
+
+Returns the number of files in the computer storage.
+
+#### `WhoAmI()`
+
+Returns `Root`, the fixed identity used by the computer.
+
+### `input`
+
+The input module lets a running script check keyboard state and hide or restore its terminal screen. The script can keep running while the screen is hidden.
+
+#### `KeyCode`
+
+This value contains named keyboard codes such as `Space`, `A`, `Escape`, `LeftControl`, and `F1`. It is passed to `IsKeyDown` rather than called as a function.
+
+#### `IsKeyDown(keyCode)`
+
+Returns whether the player is holding the given keyboard key. For example `input:IsKeyDown(input.KeyCode.Space)` checks the space key.
+
+#### `HideScreen()`
+
+Hides the terminal while the script continues running. The open computer terminal has to remain available for the screen change to work.
+
+#### `ShowScreen()`
+
+Brings the terminal back after it was hidden by a script. `Ctrl+C` cancels a running script.
+
+### `shipmodule`
+
+This module reads the ship's current movement and sets movement targets for its Ship Computation Module. It needs the computer on a Sable ship with a Ship Computation Module, and active stabilizing thrusters are needed to act on those targets. Calls outside that context return an error.
+
+Velocity functions use three component vectors. Current velocity and target velocity getters return three values in the ship's local frame; a missing velocity target reads as zero.
+
+#### `SetVelocity(x, y, z)`
+
+Sets a target linear velocity in the ship's local frame.
+
+#### `SetWorldVelocity(x, y, z)`
+
+Sets a target linear velocity in world coordinates. `GetTargetVelocity` still reports the target in the ship's local frame.
+
+#### `GetVelocity()`
+
+Returns the ship's current linear velocity as three values in its local frame.
+
+#### `GetTargetVelocity()`
+
+Returns the current linear velocity target as three values in the ship's local frame. When no target is set it returns three zeros.
+
+#### `HasVelocityTarget()`
+
+Returns whether a linear velocity target is set.
+
+#### `ClearVelocity()`
+
+Clears the linear velocity target so the stabilizing thrusters no longer try to hold it.
+
+#### `SetRotationVelocity(x, y, z)`
+
+Sets the target angular velocity in the ship's local frame.
+
+#### `GetRotationVelocity()`
+
+Returns the ship's current angular velocity as three values in its local frame.
+
+#### `GetTargetRotationVelocity()`
+
+Returns the target angular velocity as three values in the ship's local frame. When no target is set it returns three zeros.
+
+#### `HasRotationVelocityTarget()`
+
+Returns whether a target angular velocity is set.
+
+#### `ClearRotationVelocity()`
+
+Clears the target angular velocity so the stabilizing thrusters no longer try to hold it.
 
 ## Files and persistence
 
