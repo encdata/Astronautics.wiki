@@ -1,12 +1,12 @@
 # Thruster Fuels
 
-Thruster fuel properties come from datapack files rather than a code registry which means registering a fluid alone does not make it usable by Astronautics thrusters
+Thruster fuel properties come from datapack files, not a code registry. I kept the fuel definition separate from the fluid because a registered fluid does not say how an Astronautics thruster should use it. That extra file can feel like one more hoop, but it keeps fluid registration and thruster tuning from being tangled together.
 
-The lookup API reads the active definitions but does not register or change them so the fuel file also needs a registered fluid to work
+The lookup API only reads the active definitions, though, so the fuel file still needs a registered fluid behind it to work.
 
 ## Add a fuel entry
 
-Save a file under `data/<namespace>/astronautics/fuels/` and make sure its path matches the fluid id in the `fluid` field
+Each entry lives under `data/<namespace>/astronautics/fuels/`, and its path matches the fluid id in the `fluid` field.
 
 ```text
 data/example/astronautics/fuels/rocket_ethanol.json
@@ -24,7 +24,7 @@ data/example/astronautics/fuels/rocket_ethanol.json
 }
 ```
 
-The fluid itself must already be registered by a mod before its fuel data can be used
+The fluid needs to be registered by a mod before Astronautics can use its fuel data.
 
 ## Query a fuel
 
@@ -34,12 +34,12 @@ Optional<ThrusterFuel> fuel = AstronauticsThrusterApi.fuel(fluidId);
 boolean accepted = AstronauticsThrusterApi.isFuel(fluidId);
 ```
 
-The file requires finite positive efficiency and fuel consumption plus a positive required tier while thrust multiplier maximum acceleration and maximum speed must be finite and nonnegative
+Efficiency and fuel consumption must be finite and positive, and the required tier must be positive. Thrust multiplier, maximum acceleration, and maximum speed must be finite and nonnegative.
 
-Lower efficiency increases fuel use while thrust multiplier scales thrust and fuel consumption controls how quickly the tank drains
+Lower efficiency means more fuel use. The thrust multiplier scales thrust, while fuel consumption controls how quickly the tank drains.
 
-Required tier limits which thruster tier accepts the fluid while maximum acceleration limits RCS and stabilization force and maximum speed limits RCS speed
+Required tier limits which thruster tier accepts the fluid. Maximum acceleration limits RCS and stabilization force, while maximum speed limits RCS speed.
 
-Because the source does not define a shared physical unit for every field check the built in values and thruster implementation before tuning a custom engine
+There is no shared physical unit defined for every field, so check the built in values and thruster implementation before tuning a custom engine.
 
-On reload Astronautics replaces the fuel map so invalid entries are logged and skipped while valid entries from that reload remain available
+On reload, Astronautics replaces the fuel map. Invalid entries are logged and skipped, while valid entries from that reload stay available.

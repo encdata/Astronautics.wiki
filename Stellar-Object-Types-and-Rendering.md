@@ -1,12 +1,12 @@
 # Stellar Object Types and Rendering
 
-Galaxy data defines each star while its registered type supplies addon specific data and behavior
+Galaxy data still defines each star, while its registered type gives addons somewhere to add behavior without taking over the shared star data.
 
-Keep a star's position and shared properties in the galaxy entry then use its type for behavior that an addon needs to extend
+That separation is useful when an addon only needs to change how a star behaves. Its position and shared properties stay in the galaxy entry, and its type carries the addon specific part.
 
 ## Register a stellar type
 
-Start by implementing `StellarObjectType<T>` with a codec for the data that belongs to your type
+First, implement `StellarObjectType<T>` and give it a codec for the data your type needs.
 
 ```java
 public final class CompactStarType implements StellarObjectType<CompactStarType.Data> {
@@ -25,13 +25,13 @@ public final class CompactStarType implements StellarObjectType<CompactStarType.
 }
 ```
 
-Then create a deferred register with `AstronauticsStellarApi.createTypes` and attach it to the mod event bus with `attachTypes` as shown in [Addon Setup](Addon-Setup.md)
+The type is registered through `AstronauticsStellarApi.createTypes` and attached with `attachTypes`. [Addon Setup](Addon-Setup.md) has the surrounding setup context.
 
-The built in type id is `astronautics:star` so existing stars without a `type` field keep their current behavior
+The built in type id is `astronautics:star`. Stars without a `type` field keep their current behavior.
 
 ## Add a typed star to a galaxy
 
-Once the type is registered select it from a star entry with its full id and provide the codec data in `type_data`
+Once the type is registered, select it from a star entry using its full id. The codec data belongs in `type_data`.
 
 ```json
 {
@@ -51,32 +51,29 @@ Once the type is registered select it from a star entry with its full id and pro
 }
 ```
 
-The existing star fields continue to supply position gravity lighting visuals and planet references while the selected type codec reads `type_data`
+The usual star fields still supply position, gravity, lighting, visuals, and planet references. The selected type codec reads `type_data`.
 
-Galaxy sync carries the type id and data through the galaxy codec and the type registry syncs to clients too
+Galaxy sync carries the type id and data through the galaxy codec, and the type registry is synced to clients as well.
 
-Every client therefore needs the addon that registers the type because its behavior comes from code
+That means every client needs the addon that registers the type. Its behavior comes from code, so the data alone is not enough.
 
 ## Add gravity and navigation behavior
 
-After the type is registered override only the callbacks it needs
+Once the type is registered, override only the callbacks it needs.
 
-For gravity `providesAdditionalGravityField` keeps the star in the source list when its configured mass or gravity scale is zero while `addGravityField` adds to the normal stellar field
+For gravity, `providesAdditionalGravityField` keeps a star in the source list when its configured mass or gravity scale is zero. `addGravityField` then adds to the normal stellar field.
 
-The displacement points from the field sample toward the star center
-The callback accumulates acceleration in place and receives an optional row major 3 by 3 gradient array
+The displacement points from the field sample toward the star center. The callback accumulates acceleration in place and may also receive a row major 3 by 3 gradient array.
 
-For navigation return a translation key from `navigationLabelKey` to set the category shown for the star
-Add that key to your addon language files because the navigation table displays it as a translated label
+For navigation, `navigationLabelKey` returns the translation key for the star's category, and the matching addon language entry gives the navigation table a translated label.
 
-Astronautics caches decoded type data for the active catalog so keep codec results immutable
+Astronautics caches decoded type data for the active catalog, so codec results should stay immutable.
 
-The catalog checks the type id codec data and navigation label during reload
-If any of them are invalid Astronautics keeps the previous catalog active
+During reload, the catalog checks the type id, codec data, and navigation label. If any of them are invalid, Astronautics keeps the previous catalog active.
 
 ## Register a stellar renderer
 
-For a custom appearance implement `StellarObjectRenderer` and register it on the client after the stellar type registry has finished registration
+For a custom appearance, `StellarObjectRenderer` provides the rendering behavior and is registered on the client after the stellar type registry is ready.
 
 ```java
 AstronauticsClientApi.registerStellarObjectRenderer(
@@ -84,16 +81,14 @@ AstronauticsClientApi.registerStellarObjectRenderer(
         new CompactStarRenderer());
 ```
 
-Keep client rendering code in a client only `FMLClientSetupEvent` handler as shown in [Addon Setup](Addon-Setup.md)
+As in [Addon Setup](Addon-Setup.md), keep this client rendering code in a client only `FMLClientSetupEvent` handler.
 
-The renderer receives a `StellarObjectRenderContext` with the star its position observer position other suns pose stack buffers time render scale and atmospheric transmission
-Use `renderView` to distinguish sky rendering from the navigation table
+The renderer receives a `StellarObjectRenderContext` with the star, its position, observer position, other suns, pose stack, buffers, time, render scale, and atmospheric transmission. `renderView` tells you whether it is drawing the sky or the navigation table.
 
-Read the decoded type data with `context.typeData(CompactStarType.INSTANCE)`
+Decoded type data is available through `context.typeData(CompactStarType.INSTANCE)`.
 
-Your `render` method replaces Astronautics default stellar volume in both views while Astronautics continues to draw the configured star atmosphere
+Your `render` method replaces Astronautics' default stellar volume in both views. The configured star atmosphere is still drawn afterward.
 
-The optional `renderGlow` method handles the sky bloom pass
-Return true only when the custom renderer drew that pass otherwise Astronautics uses the default stellar glow
+The optional `renderGlow` method handles the sky bloom pass. A true result means the custom renderer drew it; otherwise Astronautics uses the default stellar glow.
 
-Astronautics skips the bloom pass when the star visual disables glow and `cameraForward` is null when the pass runs
+Astronautics skips the bloom pass when the star visual disables glow. `cameraForward` is null when that pass runs.

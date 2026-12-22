@@ -1,44 +1,44 @@
 # Atmosphere and Oxygen API
 
-The current atmosphere system tracks oxygen in sealed rooms on worlds and ships and lets powered providers add oxygen to them
+The atmosphere system currently tracks oxygen in sealed rooms on worlds and ships. Powered providers can add oxygen to those rooms, which is enough for the breathing and suit systems to share one source of room state.
 
-Although `AtmosphereState` exposes gas species in a map only oxygen is tracked today so providers should also supply oxygen rather than assume other gases are simulated
+There is a little gap between how broad the data shape looks and what the system simulates today. `AtmosphereState` exposes gas species as a map, but only oxygen is tracked. I would rather call that out plainly than let the map suggest the other gases are already there.
 
 ## Add an oxygen provider
 
-Implement `OxygenProvider` on a server side block entity or another object with a stable block position because the room system finds providers by level and position
+An oxygen provider can be a server side block entity or another object with a stable block position. The room system finds it by level and position, so those need to stay meaningful while the provider is registered.
 
-The provider supplies that information through `getLevel` `getBlockPos` `isRemoved` `isPowered` and `hasAvailableOxygen` and the room system skips it until both power and oxygen are available
+`getLevel`, `getBlockPos`, `isRemoved`, `isPowered`, and `hasAvailableOxygen` tell the room system what it needs to know. A provider is skipped until it is powered and has oxygen available.
 
-When the room scanner calls `supplyOxygen` remove only what the provider actually supplied and report that amount in moles while respecting `request.maximumTransferMoles()`
+When the room scanner calls `supplyOxygen`, the provider reports only what it can actually supply, measured in moles and capped by `request.maximumTransferMoles()`.
 
-Register the provider while it is loaded and live then unregister it when it is removed so the server does not keep a stale provider
+The provider is registered while it is loaded and live, then unregistered when removed. It is a small bit of lifecycle bookkeeping, but missing it leaves the server holding a provider that is no longer there.
 
 ```java
 AstronauticsAtmosphereApi.registerOxygenProvider(provider);
 AstronauticsAtmosphereApi.unregisterOxygenProvider(provider);
 ```
 
-For a provider inside a Sable ship sublevel use the overload that also takes `ServerSubLevel` so the room system can resolve its ship context
+For a provider inside a Sable ship sublevel, the overload that also takes `ServerSubLevel` gives the room system the ship context it needs.
 
-After a change that affects the nearby room such as adding or removing oxygen stock call `requestAtmosphereRescan` so the room can be checked again
+When something changes that could affect the nearby room, such as oxygen being added or removed, `requestAtmosphereRescan` asks the room system to check again instead of waiting for its next scan.
 
 ## Read room state
 
-Use `canBreathe` for a player breathing check and `isInPressurizedRoom` for a living entity room check
+For the common checks, `canBreathe` answers whether a player can breathe and `isInPressurizedRoom` checks whether a living entity is in a pressurized room.
 
-When code needs the room values `oxygenAt` returns moles partial pressure volume seal state and leak state while `atmosphereAt` wraps the same data in `AtmosphereState` for either an entity or a level and position
+When you need the room values, `oxygenAt` returns the moles, partial pressure, volume, seal state, and leak state. `atmosphereAt` wraps the same data in `AtmosphereState` and works with either an entity or a level and position.
 
-That state currently contains only Astronautics oxygen and uses the configured room temperature constant
+That state only contains Astronautics oxygen for now, and uses the configured room temperature constant.
 
-Suit code can also read and write stored oxygen through `getStoredOxygen` `setStoredOxygen` `extractOxygen` and `insertOxygen` while `consumeSuitOxygen` and `hasSealedSuit` provide the matching checks
+Suit code can read and write stored oxygen with `getStoredOxygen`, `setStoredOxygen`, `extractOxygen`, and `insertOxygen`. `consumeSuitOxygen` and `hasSealedSuit` cover the related checks.
 
-For those calculations the API exposes `SUIT_CAPACITY` `MOLES_PER_UNIT` `BREATHING_MOLES_PER_SECOND` `TARGET_OXYGEN_PRESSURE_PA` `GAS_CONSTANT` `ROOM_TEMPERATURE_K` and the `OXYGEN` species id
+For those calculations, the API exposes `SUIT_CAPACITY`, `MOLES_PER_UNIT`, `BREATHING_MOLES_PER_SECOND`, `TARGET_OXYGEN_PRESSURE_PA`, `GAS_CONSTANT`, `ROOM_TEMPERATURE_K`, and the `OXYGEN` species id.
 
 ## Implementing transfer safely
 
-Use `OxygenTransferRequest` and `OxygenTransferResult` so providers use the same transfer unit as the room scanner
+`OxygenTransferRequest` and `OxygenTransferResult` keep providers on the same transfer unit as the room scanner.
 
-Both request and result values are moles so report only the oxygen removed from storage because the room system adds exactly that amount
+Both request and result values are in moles. Report only the oxygen removed from storage, because the room system adds exactly that amount.
 
-Room pressure follows from free volume and oxygen partial pressure which means providers should supply oxygen rather than trying to set pressure directly
+Room pressure follows from free volume and oxygen partial pressure. Providers add oxygen to the room; they do not set its pressure directly.

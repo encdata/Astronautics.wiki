@@ -1,12 +1,12 @@
 # Celestial Body Types and Rendering
 
-When built in planet and moon behavior is not enough register a body type with its own codec and the callbacks that addon needs
+The built in planet and moon types cover the usual case, but they cannot know what every addon wants to do. I did not want an addon to replace the whole body just to change one part of it, so a body type can bring its own codec and callbacks instead.
 
-That codec reads the type data while its callbacks can also extend gravity atmosphere orbit previews and navigation labels
+The codec reads the type data. Callbacks can extend gravity, atmosphere, orbit previews, and navigation labels, so a type can add just the behavior it needs.
 
 ## Register a body type
 
-Create a body type deferred register then attach it to the mod event bus from your mod constructor
+The body type enters the registry through a deferred register attached to the mod event bus from the mod constructor.
 
 ```java
 public final class TidalWorldType implements CelestialBodyType<TidalWorldType.Data> {
@@ -24,9 +24,9 @@ public final class TidalWorldType implements CelestialBodyType<TidalWorldType.Da
 }
 ```
 
-As shown in [Addon Setup](Addon-Setup.md) register `TidalWorldType.INSTANCE` through `AstronauticsCelestialApi.createBodyTypes` and `attachBodyTypes`
+The registration is the same flow shown in [Addon Setup](Addon-Setup.md): register `TidalWorldType.INSTANCE` through `AstronauticsCelestialApi.createBodyTypes` and `attachBodyTypes`.
 
-Once that registration exists use its full id in the body `type` field and put codec data in `type_data`
+Once registered, the type can be selected by its full id in the body's `type` field. Its codec data goes in `type_data`.
 
 ```json
 {
@@ -37,29 +37,29 @@ Once that registration exists use its full id in the body `type` field and put c
 }
 ```
 
-Astronautics caches the codec result for each catalog body so decoded data must stay immutable
+Astronautics caches the decoded result for each catalog body, so the data is expected to stay immutable while it is in the cache.
 
-When code already has a `RegistryAccess` use `AstronauticsCelestialApi.body(registryAccess, id)` to look up an optional definition
+If your code already has a `RegistryAccess`, `AstronauticsCelestialApi.body(registryAccess, id)` gives you an optional body definition.
 
 ## Add behavior
 
-Override only the callbacks your type needs so each one can own the part of body behavior that is actually custom
+This is meant to be additive. Override the callbacks your type needs, and let the built in behavior keep handling the rest. That way a custom gravity rule does not also force you to take over atmosphere or navigation.
 
-For gravity `providesAdditionalGravityField` keeps a zero mass body in the gravity source set while `addGravityField` accumulates acceleration and may update the row major 3 by 3 gradient array
+For gravity, `providesAdditionalGravityField` keeps a zero mass body in the gravity source set. `addGravityField` adds acceleration and can also update the row major 3 by 3 gradient array.
 
-The displacement arguments point from the field sample to the body center and the gradient may be null
+The displacement points from the field sample to the body center. The gradient may be null.
 
-For atmosphere `environment` supplies the resolved properties while `atmosphericDensity` returns density relative to earth sea level using altitude in catalog blocks
+For atmosphere, `environment` supplies the resolved properties. `atmosphericDensity` returns density relative to Earth sea level and takes altitude in catalog blocks.
 
-For orbit behavior `orbitOffsetAt` can provide a custom parent frame offset and should return an empty optional when the standard Kepler orbit should be used
+For orbit behavior, `orbitOffsetAt` can provide a custom offset in the parent frame. An empty optional leaves the position to the standard Kepler orbit.
 
-`orbitPreview` gives navigation the metadata it needs without changing the position returned by `orbitOffsetAt`
+`orbitPreview` gives navigation its preview metadata without changing the position from `orbitOffsetAt`.
 
-Finally `navigationLabelKey` returns the translation key for the body category label
+`navigationLabelKey` returns the translation key used for the body's category label.
 
 ## Register a renderer
 
-Renderers are client side and use the same body type id so implement `CelestialBodyRenderer` and draw the surface from `render(CelestialBodyRenderContext context)`
+Renderers are client side and use the same id as the body type. A `CelestialBodyRenderer` draws the surface through `render(CelestialBodyRenderContext context)`.
 
 ```java
 AstronauticsClientApi.registerCelestialBodyRenderer(
@@ -67,12 +67,12 @@ AstronauticsClientApi.registerCelestialBodyRenderer(
         new TidalWorldRenderer());
 ```
 
-Register the renderer only after its body type exists and keep that registration in a client only event handler
+The renderer registration follows the body type and lives in a client only event handler.
 
-Each call receives the pose stack buffer source body and observer positions suns time and view through `CelestialBodyRenderContext` so check `renderView` before drawing view specific details
+`CelestialBodyRenderContext` carries the pose stack, buffer source, body and observer positions, suns, time, and view. Its `renderView` identifies which view is being drawn, which matters for details that belong in only one of them.
 
-Pass the registered type instance to `context.typeData(TidalWorldType.INSTANCE)` to decode its cached `TidalWorldType.Data`
+Pass the registered type instance to `context.typeData(TidalWorldType.INSTANCE)` to read its cached `TidalWorldType.Data`.
 
-Your `render` method replaces the default surface pass while Astronautics still draws the configured atmosphere afterward so custom surface rendering can also use the built in atmosphere pass
+Your `render` method takes over the default surface pass. Astronautics still draws the configured atmosphere afterward, so a custom surface can keep using the built in atmosphere pass.
 
-For glow return true only when the custom renderer handled that pass otherwise Astronautics uses its default glow
+For glow, the custom renderer returns true when it handled that pass. Otherwise Astronautics draws its default glow.

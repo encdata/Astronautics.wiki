@@ -1,8 +1,8 @@
-# Astronautics Wiki
+﻿# Astronautics Wiki
 
-Astronautics stores galaxy layouts separately from planet and moon data so galaxy files link stars to body ids while the celestial body registry also holds each planet and moon definition on its own
+Galaxy files used to carry planet data inline. I moved those definitions into their own registry files after it got harder to follow where a system ended and a world began. Now the galaxy describes how its stars and bodies connect, while each planet and moon has an id that other data can refer to. It takes another file, but the pieces are easier to find when something changes.
 
-Start with [Addon Setup](Addon-Setup.md) if you are adding Astronautics support to a mod then follow the guide that matches what you are building
+The [Addon Setup](Addon-Setup.md) page follows the first steps of bringing Astronautics into an addon. From there, the other guides follow the part being built.
 
 - [Galaxy and Planet Datapacks](Galaxy-and-Planet-Datapacks.md) for galaxy layouts body definitions and data reload behavior
 - [Celestial Body Types and Rendering](Celestial-Body-Types-and-Rendering.md) for registered body behavior and client renderers
@@ -10,5 +10,7 @@ Start with [Addon Setup](Addon-Setup.md) if you are adding Astronautics support 
 - [Atmosphere and Oxygen API](Atmosphere-and-Oxygen-API.md) for ship room oxygen and custom oxygen supplying blocks
 - [Thruster Fuels](Thruster-Fuels.md) for fuel datapacks and the lookup api
 - [Ship Physics API](Ship-Physics-API.md) for server side ship callbacks and thrust helpers
+- [Astra Computer](Astra-Computer.md) for the terminal commands files scripts and built in editor
+- [Astra Computer Addons](Astra-Computer-Addons.md) for registering commands applications and script modules
 
-Together these guides follow the current Astronautics source for Minecraft 1.21.1 and NeoForge 21.1 and also call out behavior that the current code does not provide
+These guides follow the current Astronautics source. I have also called out a few things the code does not do yet, because those small limits can save a lot of guesswork while you build against it.

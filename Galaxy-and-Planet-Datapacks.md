@@ -1,16 +1,16 @@
 # Galaxy and Planet Datapacks
 
-Galaxy files arrange stars and refer to celestial body ids while separate registry files define the planets and moons that orbit them
+Galaxy files used to carry the planet definitions with them. They now arrange the stars and point to celestial body ids, while the planet and moon definitions live in separate registry files.
 
-Keep those files separate because galaxy data now expects body ids where inline planet objects used to go
+That split changes how a system is put together, and yes, it means another file to keep track of. I still prefer it this way: galaxy data describes the relationships, while body files describe the worlds themselves, so a layout change does not have to become a planet rewrite.
 
 ## Add a system
 
-Put galaxy layouts in `data/<namespace>/astronautics/galaxies/` and body definitions in `data/<namespace>/astronautics/celestial_body/`
+Galaxy layouts go in `data/<namespace>/astronautics/galaxies/`. Body definitions go in `data/<namespace>/astronautics/celestial_body/`.
 
-Since the body file path determines its registry id make sure its `id` field matches that path
+The body file path determines its registry id, so its `id` field needs to match the path.
 
-The galaxy entry below links a star to one body id
+Here the galaxy entry links a star to one body id. The body itself comes in the next file.
 
 ```json
 {
@@ -29,7 +29,7 @@ The galaxy entry below links a star to one body id
 }
 ```
 
-Give that body its own registry file at `data/example/astronautics/celestial_body/kepler_b.json`
+The body then gets its own registry file at `data/example/astronautics/celestial_body/kepler_b.json`.
 
 ```json
 {
@@ -44,27 +44,27 @@ Give that body its own registry file at `data/example/astronautics/celestial_bod
 }
 ```
 
-Add `dimension` only to link the body to a dimension that already exists because this field does not create dimensions
+The optional `dimension` field links a body to a dimension that already exists. It does not create the dimension.
 
-Moons follow the same path and can be added to the parent `bodies` list once their registry entries exist
+Moons use the same path. Once a moon has a registry entry, add its id to the parent body's `bodies` list.
 
 ## Body types
 
-Use `type` to select a registered body type and its codec because the built in ids are `astronautics:planet` and `astronautics:moon` while addon types use their own full ids
+The `type` field selects a registered body type and its codec. The built in ids are `astronautics:planet` and `astronautics:moon`; addon types use their own full ids.
 
-An unqualified value such as `planet` uses the `astronautics` namespace and optional `type_data` is decoded by the selected type codec
+An unqualified value like `planet` uses the `astronautics` namespace. If `type_data` is present, the selected type's codec reads it.
 
 See [Celestial Body Types and Rendering](Celestial-Body-Types-and-Rendering.md) for the type API
 
 ## Patches
 
-Galaxy patches use `replace` by default and run from low to high `priority` so later patches can build on earlier ones
+Galaxy patches use `replace` by default. They run from low to high `priority`, which lets later patches build on earlier ones.
 
-Use `merge` to combine object fields recursively and merge the `stars` and `bodies` lists by id
+With `merge`, object fields combine recursively and the `stars` and `bodies` lists merge by id.
 
-At equal priority `replace` runs before `merge` while files with the same mode run in resource id order
+At the same priority, `replace` runs before `merge`. Files with the same mode run in resource id order.
 
-Use `remove` to remove star ids or body references from a galaxy while keeping the celestial registry entries intact
+`remove` drops star ids or body references from a galaxy, while leaving the celestial registry entries intact.
 
 ```json
 {
@@ -78,44 +78,44 @@ Use `remove` to remove star ids or body references from a galaxy while keeping t
 }
 ```
 
-Because galaxy patches only change layout data edit the registry definition with the matching body id to change a planet or moon
+Patches only change the galaxy layout. I keep that boundary because moving a body reference should not silently rewrite the planet itself; edit the registry definition with the matching body id when the world needs to change.
 
 ## Fields and validation
 
-Galaxy and body files require `id` and `name` while bodies also require `type` and each star requires its own `id` and `name`
+Galaxy and body files both need `id` and `name`. Bodies also need `type`, and each star needs its own `id` and `name`.
 
-Stars may also set `position` `radius` `mass` `gravity_scale` `luminosity` `temperature` `visual` and `bodies`
+Stars can also set `position`, `radius`, `mass`, `gravity_scale`, `luminosity`, `temperature`, `visual`, and `bodies`.
 
-Bodies may set `position` `radius` `mass` `gravity_scale` `orbit` `dimension` `environment` `visual` `type_data` and child `bodies`
+Bodies can set `position`, `radius`, `mass`, `gravity_scale`, `orbit`, `dimension`, `environment`, `visual`, `type_data`, and child `bodies`.
 
-Body position offsets its parent and when an orbit exists Astronautics adds that offset to the calculated orbit position
+`position` offsets the body from its parent. When an orbit is present, Astronautics adds that offset to the calculated orbit position.
 
-`environment` accepts `oxygen` `gravity` `temperature` `pressure` `air_drag` `custom_skybox` and `sky_rotation_axis`
+`environment` accepts `oxygen`, `gravity`, `temperature`, `pressure`, `air_drag`, `custom_skybox`, and `sky_rotation_axis`.
 
-These values use meters per second squared for gravity degrees Celsius for temperature and kilopascals for pressure while air drag is velocity retention per tick at twenty physics ticks per second
+Gravity is in meters per second squared, temperature in degrees Celsius, and pressure in kilopascals. `air_drag` is velocity retention per tick, with twenty physics ticks per second.
 
-`visual` accepts surface emissive normal and specular textures plus glow rotation layers and nested render settings
+`visual` accepts surface, emissive, normal, and specular textures, along with glow, rotation, layers, and nested render settings.
 
-For examples the [Earth entry](https://github.com/encdata/Astronautics/blob/main/src/main/resources/data/astronautics/astronautics/celestial_body/earth.json) shows atmosphere scattering and clouds while the [Saturn entry](https://github.com/encdata/Astronautics/blob/main/src/main/resources/data/astronautics/astronautics/celestial_body/saturn.json) shows rings
+The [Earth entry](https://github.com/encdata/Astronautics/blob/main/src/main/resources/data/astronautics/astronautics/celestial_body/earth.json) is a useful example of atmosphere scattering and clouds. The [Saturn entry](https://github.com/encdata/Astronautics/blob/main/src/main/resources/data/astronautics/astronautics/celestial_body/saturn.json) shows rings.
 
-Orbits require `distance` and `period` and can set `initial_angle` `inclination` `eccentricity` `ascending_node` and `argument_of_periapsis` in degrees with eccentricity as the unitless exception
+Orbits need `distance` and `period`. They can also set `initial_angle`, `inclination`, `eccentricity`, `ascending_node`, and `argument_of_periapsis` in degrees; eccentricity is unitless.
 
-Galaxy `time_scale` multiplies elapsed in game days before orbit evaluation which makes the effective period `period / time_scale` when the scale is positive
+Galaxy `time_scale` multiplies elapsed in game days before orbit evaluation. When it is positive, the effective period is `period / time_scale`.
 
-The catalog checks finite positions and time scale plus positive radii nonnegative mass and gravity scales and finite nonnegative stellar luminosity and temperature
+The catalog checks that positions and time scale are finite, radii are positive, mass and gravity scales are nonnegative, and stellar luminosity and temperature are finite and nonnegative.
 
-Orbit values must be finite with nonnegative distance and eccentricity from zero inclusive to one exclusive while the built in Kepler solver leaves a body at its static position when its period is not positive
+Orbit values must be finite. Distance must be nonnegative, and eccentricity must be at least zero but less than one. If the period is not positive, the built in Kepler solver leaves the body at its static position.
 
-The catalog also rejects duplicate celestial ids unknown body types missing body references and duplicate dimension assignments so keep namespaced ids such as `example:kepler_b` unique across the loaded catalog
+The catalog also rejects duplicate celestial ids, unknown body types, missing body references, and duplicate dimension assignments. Namespaced ids like `example:kepler_b` therefore need to stay unique across the loaded catalog.
 
-Environment validation requires finite nonnegative gravity finite temperature and finite nonnegative pressure while air drag must stay between zero and one and the sky axis must be x y or z
+For `environment`, gravity and pressure must be finite and nonnegative, and temperature must be finite. Air drag must be between zero and one, while the sky axis must be `x`, `y`, or `z`.
 
-Visual values are decoded from their codecs but do not all have physical range checks so valid data is not necessarily physically realistic
+Visual values are decoded by their codecs, but not all have physical range checks. A value can be valid data without being physically realistic.
 
 ## Reload and sync
 
-The galaxy loader applies patches against the server celestial body registry and keeps the previous catalog if validation fails
+The galaxy loader applies patches against the server celestial body registry. If validation fails, it keeps the previous catalog.
 
-After a successful reload the server sends the galaxy catalog to connected clients and sends it again when a player joins
+After a successful reload, the server sends the galaxy catalog to connected clients. It sends the catalog again when a player joins.
 
-The celestial registry uses `CelestialBodyData.CODEC` for both datapack loading and network sync so clients have the body definitions needed to resolve the synced galaxy ids
+The celestial registry uses `CelestialBodyData.CODEC` for datapack loading and network sync. That gives clients the body definitions they need to resolve the synced galaxy ids.
